@@ -1,26 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { X } from "lucide-react";
+import { hoje, paraInput } from "@/lib/datas";
 
-export default function EventoForm({ evento, onSave, onCancel, open }) {
+export default function EventoForm({ evento, dojos = [], permitirGeral = false, onSave, onCancel, open }) {
   const [formData, setFormData] = useState({
     nome: '',
     tipo: 'treino',
-    data: new Date().toISOString().split('T')[0],
+    data: hoje(),
     local: '',
     observacoes: ''
   });
 
   // Atualiza o form quando for abrir para edição
   useEffect(() => {
-    if (evento) setFormData(evento);
+    if (evento) setFormData({
+      id: evento.id,
+      nome: evento.nome || '',
+      tipo: evento.tipo || 'treino',
+      data: paraInput(evento.data),
+      local: evento.local || '',
+      observacoes: evento.observacoes || '',
+      dojo_id: evento.dojo_id || ''
+    });
     else setFormData({
       nome: '',
       tipo: 'treino',
-      data: new Date().toISOString().split('T')[0],
+      data: hoje(),
       local: '',
-      observacoes: ''
+      observacoes: '',
+      dojo_id: permitirGeral ? '' : dojos[0]?.id || ''
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [evento, open]);
 
   const handleSubmit = (e) => {
@@ -81,6 +92,20 @@ export default function EventoForm({ evento, onSave, onCancel, open }) {
             </div>
           </div>
 
+          {(dojos.length > 1 || permitirGeral) && (
+            <div>
+              <label className={labelStyle}>Dojo</label>
+              <select
+                className={inputStyle}
+                value={formData.dojo_id || ''}
+                onChange={(e) => setFormData({...formData, dojo_id: e.target.value})}
+              >
+                {permitirGeral && !evento?.dojo_id && <option value="">TODOS OS DOJOS (EVENTO GERAL)</option>}
+                {dojos.map(d => <option key={d.id} value={d.id}>{d.nome.toUpperCase()}</option>)}
+              </select>
+            </div>
+          )}
+
           <div>
             <label className={labelStyle}>Local</label>
             <input
@@ -106,7 +131,7 @@ export default function EventoForm({ evento, onSave, onCancel, open }) {
             type="submit" 
             className="w-full bg-[#D32F2F] text-white border-[3px] border-black py-4 font-black uppercase text-sm shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
           >
-            Gravar Evento no Banco
+            Salvar Evento
           </button>
         </form>
       </DialogContent>

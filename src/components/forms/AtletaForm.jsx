@@ -1,17 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { X } from "lucide-react";
+import { paraInput } from "@/lib/datas";
 
 const FAIXAS = ['branca', 'amarela', 'vermelha', 'laranja', 'verde', 'roxa', 'marrom', 'preta'];
 
-export default function AtletaForm({ atleta, onSave, onCancel, open }) {
+export default function AtletaForm({ atleta, dojos = [], dojoInicial, salvando, onSave, onCancel, open }) {
   const [formData, setFormData] = useState({
     id: null,
     nome: '',
     data_nascimento: '',
     sexo: '',
     peso: '',
-    faixa: ''
+    faixa: '',
+    email: '',
+    dojo_id: ''
   });
 
   useEffect(() => {
@@ -20,14 +23,17 @@ export default function AtletaForm({ atleta, onSave, onCancel, open }) {
         id: atleta.id, // GARANTE O ID PARA A EDIÇÃO
         nome: atleta.nome || '',
         // Corta a data do formato do banco para encaixar certinho no input HTML
-        data_nascimento: atleta.data_nascimento ? new Date(atleta.data_nascimento).toISOString().split('T')[0] : '',
+        data_nascimento: paraInput(atleta.data_nascimento),
         sexo: atleta.sexo || '',
         peso: atleta.peso || '',
-        faixa: atleta.faixa || ''
+        faixa: atleta.faixa || '',
+        email: atleta.email || '',
+        dojo_id: atleta.dojo_id || ''
       });
     } else {
-      setFormData({ id: null, nome: '', data_nascimento: '', sexo: '', peso: '', faixa: '' });
+      setFormData({ id: null, nome: '', data_nascimento: '', sexo: '', peso: '', faixa: '', email: '', dojo_id: dojoInicial || dojos[0]?.id || '' });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [atleta, open]);
 
   const handleSubmit = (e) => {
@@ -114,11 +120,41 @@ export default function AtletaForm({ atleta, onSave, onCancel, open }) {
             </div>
           </div>
 
-          <button 
-            type="submit" 
+          <div>
+            <label className={labelStyle}>E-mail do aluno (opcional)</label>
+            <input
+              type="email"
+              className={inputStyle}
+              value={formData.email}
+              onChange={(e) => setFormData({...formData, email: e.target.value})}
+              placeholder="aluno@email.com"
+            />
+            <p className="text-[10px] font-bold text-slate-600 mt-1">
+              Ele recebe um convite e, entrando com este e-mail, vê a própria ficha.
+            </p>
+          </div>
+
+          {(dojos.length > 1 || (atleta && !atleta.dojo_id)) && (
+            <div>
+              <label className={labelStyle}>Dojo</label>
+              <select
+                required
+                className={inputStyle}
+                value={formData.dojo_id}
+                onChange={(e) => setFormData({...formData, dojo_id: e.target.value})}
+              >
+                <option value="">SELECIONE</option>
+                {dojos.map(d => <option key={d.id} value={d.id}>{d.nome.toUpperCase()}</option>)}
+              </select>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={salvando}
             className="w-full bg-[#D32F2F] text-white border-[3px] border-black py-3 font-black uppercase text-sm shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
           >
-            {atleta ? 'Salvar Alterações' : 'Salvar Atleta'}
+            {salvando ? 'Salvando...' : atleta ? 'Salvar Alterações' : 'Salvar Atleta'}
           </button>
         </form>
       </DialogContent>

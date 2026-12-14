@@ -1,135 +1,80 @@
-import { Toaster } from "@/components/ui/sonner";
+import { lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from '@/components/ui/sonner';
 import { queryClientInstance } from '@/lib/query-client';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { pagesConfig } from './pages.config';
-import { BrowserRouter as Router, Route, Routes, Navigate, useNavigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
-import { AuthProvider } from './lib/AuthContext';
 
-// Importe as telas
-import Cadastro from './pages/Cadastro';
-import Login from './pages/Login'; 
+const Login = lazy(() => import('./pages/Login'));
+const Cadastro = lazy(() => import('./pages/Cadastro'));
+const RecuperarSenha = lazy(() => import('./pages/RecuperarSenha'));
 
 const { Pages, Layout, mainPage } = pagesConfig;
-const mainPageKey = mainPage ?? Object.keys(Pages)[0];
-const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
 
-// Wrapper do Layout
-const LayoutWrapper = ({ children, currentPageName }) => Layout ?
-  <Layout currentPageName={currentPageName}>{children}</Layout>
-  : <>{children}</>;
+const Carregando = () => (
+  <div className="min-h-[60vh] flex items-center justify-center font-black uppercase italic animate-pulse">Carregando...</div>
+);
 
-// ==========================================
-// SEGURANÇA COM NÍVEL DE ACESSO (CORRIGIDA)
-// ==========================================
-const RotaProtegida = ({ children, rolesPermitidos }) => {
+function AcessoRestrito() {
   const navigate = useNavigate();
-  const token = localStorage.getItem('karate_token');
-  const userString = localStorage.getItem('karate_user');
-  
-  // 1. Sem autenticação, redireciona para o login
-  if (!token || !userString) {
-    return <Navigate to="/login" replace />;
-  }
-  
-  const user = JSON.parse(userString);
-
-  // 2. Com autenticação, mas sem nível de acesso suficiente
-  if (rolesPermitidos && !rolesPermitidos.includes(user.role)) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F3F0E6] p-4">
-        <div className="w-full max-w-md bg-white border-[4px] border-black p-8 text-center shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-          <h1 className="text-3xl font-black uppercase text-[#D32F2F] tracking-tighter">Acesso Restrito</h1>
-          <p className="mt-2 font-bold uppercase text-slate-600 text-xs">
-            Seu nível atual ({user.role}) não possui permissão para visualizar esta tela.
-          </p>
-          <button 
-            onClick={() => navigate(-1)} 
-            className="mt-6 w-full border-[3px] border-black bg-white text-black py-3 font-black uppercase text-sm shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none hover:bg-slate-100 transition-colors"
-          >
-            Voltar uma página
-          </button>
-        </div>
-      </div>
-    );
-  }
-  
-  // 3. Acesso liberado
-  return children;
-};
-
-const AuthenticatedApp = () => {
   return (
-    <Routes>
-      {/* ROTAS PÚBLICAS */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/cadastro" element={<Cadastro />} />
-
-      {/* ROTA PRINCIPAL (DASHBOARD) - LIBERADA PARA TODOS */}
-      <Route path="/" element={
-        <RotaProtegida rolesPermitidos={['admin', 'sensei', 'mesario', 'aluno']}>
-          <LayoutWrapper currentPageName={mainPageKey}>
-            <MainPage />
-          </LayoutWrapper>
-        </RotaProtegida>
-      } />
-
-      {/* ROTAS DINÂMICAS PROTEGIDAS */}
-      {Object.entries(Pages).map(([path, Page]) => {
-        const pathLower = path.toLowerCase();
-        
-        if (pathLower === 'login' || pathLower === 'cadastro') return null;
-
-        // Controle rigoroso de quem acessa o quê:
-        let roles = ['admin'];
-        
-        if (pathLower === 'pontuacoes') {
-          roles = ['admin', 'mesario', 'sensei'];
-        }
-        
-        // Placar Ao Vivo, Atletas, Eventos, Dojos e Vinculos acessíveis por todos
-        if (
-          pathLower === 'livekumite' || 
-          pathLower === 'atletas' || 
-          pathLower === 'eventos' ||
-          pathLower === 'dojos' ||
-          pathLower === 'vinculos'
-        ) {
-            roles = ['admin', 'sensei', 'mesario', 'aluno'];
-        }
-
-        return (
-          <Route
-            key={path}
-            path={`/${path}`}
-            element={
-              <RotaProtegida rolesPermitidos={roles}>
-                <LayoutWrapper currentPageName={path}>
-                  <Page />
-                </LayoutWrapper>
-              </RotaProtegida>
-            }
-          />
-        );
-      })}
-      
-      {/* ROTA DE ERRO 404 */}
-      <Route path="*" element={<PageNotFound />} />
-              
-    </Routes>
+    <div className="flex min-h-[80vh] items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white border-[4px] border-black p-8 text-center shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+        <h1 className="text-3xl font-black uppercase text-[#D32F2F] tracking-tighter">Acesso Restrito</h1>
+        <p className="mt-2 font-bold uppercase text-slate-600 text-xs">Sua conta não tem permissão para ver esta tela.</p>
+        <button
+          onClick={() => navigate('/')}
+          className="mt-6 w-full border-[3px] border-black bg-white py-3 font-black uppercase text-sm shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:bg-slate-100"
+        >
+          Ir para o início
+        </button>
+      </div>
+    </div>
   );
-};
+}
 
-function App() {
+function Privada({ nome }) {
+  const auth = useAuth();
+  const { pathname, search } = useLocation();
+  if (!auth.user) return <Navigate to="/login" replace state={{ voltar: pathname + search }} />;
+  const { Page, acesso } = Pages[nome];
+  return (
+    <Layout currentPageName={nome}>
+      <Suspense fallback={<Carregando />}>
+        {acesso && !acesso(auth) ? <AcessoRestrito /> : <Page />}
+      </Suspense>
+    </Layout>
+  );
+}
+
+// Login e cadastro: quem já entrou vai direto para onde queria ir
+function Publica({ children }) {
+  const { user } = useAuth();
+  const { state } = useLocation();
+  if (user) return <Navigate to={state?.voltar || '/'} replace />;
+  return <Suspense fallback={<Carregando />}>{children}</Suspense>;
+}
+
+export default function App() {
   return (
     <QueryClientProvider client={queryClientInstance}>
-      <AuthProvider> 
+      <AuthProvider>
         <Router>
-          <AuthenticatedApp />
+          <Routes>
+            <Route path="/login" element={<Publica><Login /></Publica>} />
+            <Route path="/cadastro" element={<Publica><Cadastro /></Publica>} />
+            <Route path="/recuperar-senha" element={<Publica><RecuperarSenha /></Publica>} />
+            <Route path="/" element={<Privada nome={mainPage} />} />
+            {Object.keys(Pages).map((nome) => (
+              <Route key={nome} path={`/${nome}`} element={<Privada nome={nome} />} />
+            ))}
+            <Route path="*" element={<PageNotFound />} />
+          </Routes>
         </Router>
       </AuthProvider>
       <Toaster />
     </QueryClientProvider>
-  )
+  );
 }
-export default App;

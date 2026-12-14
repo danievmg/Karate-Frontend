@@ -1,28 +1,18 @@
-import Dashboard from './pages/Dashboard';
-import Atletas from './pages/Atletas';
-import Pontuacoes from './pages/Pontuacoes';
-import Eventos from './pages/Eventos';
-import AtletaDetalhes from './pages/AtletaDetalhes';
-import LiveKumite from './pages/LiveKumite';
-import Usuarios from './pages/Usuarios'; 
-import Dojos from './pages/Dojos';       // <-- Importação da página de Dojos
-import Vinculos from './pages/Vinculos'; // <-- Importação da página de Vínculos
-import __Layout from './Layout.jsx';
+import { lazy } from 'react';
+import Layout from './Layout.jsx';
 
+// Cada tela é baixada só quando é aberta: o primeiro acesso fica bem mais leve.
+// "acesso": quem abre a tela (sem ele, qualquer pessoa logada).
 export const PAGES = {
-    "Dashboard": Dashboard,
-    "Atletas": Atletas,
-    "Pontuacoes": Pontuacoes,
-    "Eventos": Eventos,
-    "AtletaDetalhes": AtletaDetalhes,
-    "LiveKumite": LiveKumite,
-    "Usuarios": Usuarios, 
-    "Dojos": Dojos,       // <-- Nova página registrada nas rotas
-    "Vinculos": Vinculos  // <-- Nova página registrada nas rotas
+  Dashboard: { Page: lazy(() => import('./pages/Dashboard')) },
+  Atletas: { Page: lazy(() => import('./pages/Atletas')) },
+  AtletaDetalhes: { Page: lazy(() => import('./pages/AtletaDetalhes')) },
+  Pontuacoes: { Page: lazy(() => import('./pages/Pontuacoes')) },
+  LiveKumite: { Page: lazy(() => import('./pages/LiveKumite')) },
+  Eventos: { Page: lazy(() => import('./pages/Eventos')) },
+  Dojos: { Page: lazy(() => import('./pages/Dojos')) },
+  Vinculos: { Page: lazy(() => import('./pages/Vinculos')) },
+  Usuarios: { Page: lazy(() => import('./pages/Usuarios')), acesso: (auth) => auth.admin },
 };
 
-export const pagesConfig = {
-    mainPage: "Dashboard",
-    Pages: PAGES,
-    Layout: __Layout
-};
+export const pagesConfig = { mainPage: 'Dashboard', Pages: PAGES, Layout };

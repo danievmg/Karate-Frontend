@@ -12,11 +12,13 @@ import RadarPerfilChart from '@/components/dashboard/RadarPerfilChart';
 // NOVO COMPONENTE: Você precisará duplicar o ResultadosPieChart e renomeá-lo para aceitar Ippon, Waza-ari e Yuko
 import DistribuicaoGolpesChart from '@/components/dashboard/DistribuicaoGolpesChart'; 
 import { Users, Trophy, Target, Activity, Calendar, Zap, Search } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatarData, lerData } from '@/lib/datas';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function Dashboard() {
   // ESTADO PARA O FILTRO DE ALUNO
   const [atletaId, setAtletaId] = useState('todos');
+  const { pontuaAlgum, dojos } = useAuth();
 
   const { data: atletas = [] } = useQuery({ queryKey: ['atletas'], queryFn: () => base44.atleta.findMany() });
   const { data: todosPontosKata = [] } = useQuery({ queryKey: ['pontosKata'], queryFn: () => base44.pontuacaoKata.findMany() });
@@ -55,26 +57,26 @@ export default function Dashboard() {
   ];
 
   // === DADOS PARA HISTÓRICO KATA ===
-  const kataChartData = [...pontosKata].sort((a, b) => new Date(a.data) - new Date(b.data)).slice(-15).map(p => ({
-    data: p.data ? format(new Date(p.data), 'dd/MM') : '',
+  const kataChartData = [...pontosKata].sort((a, b) => lerData(a.data) - lerData(b.data)).slice(-15).map(p => ({
+    data: formatarData(p.data, 'dd/MM'),
     nota_tecnica: parseFloat(p.nota_tecnica) || 0,
     nota_atletica: parseFloat(p.nota_atletica) || 0
   }));
 
   // === DADOS PARA VOLUME DE GOLPES ===
-  const kumiteChartData = [...pontosKumite].sort((a, b) => new Date(a.data) - new Date(b.data)).slice(-15).map(p => ({
-    data: p.data ? format(new Date(p.data), 'dd/MM') : '',
+  const kumiteChartData = [...pontosKumite].sort((a, b) => lerData(a.data) - lerData(b.data)).slice(-15).map(p => ({
+    data: formatarData(p.data, 'dd/MM'),
     ippon: parseInt(p.ippon) || 0,
     waza_ari: parseInt(p.waza_ari) || 0,
     yuko: parseInt(p.yuko) || 0
   }));
 
   // === NOVO: DADOS PARA SALDO DE PONTOS (OFENSIVA VS DEFENSIVA) ===
-  const saldoPontosData = [...pontosKumite].sort((a, b) => new Date(a.data) - new Date(b.data)).slice(-15).map(p => {
+  const saldoPontosData = [...pontosKumite].sort((a, b) => lerData(a.data) - lerData(b.data)).slice(-15).map(p => {
     // Calcula os pontos feitos caso o backend não retorne o total exato
     const pontosFeitos = (parseInt(p.ippon || 0) * 3) + (parseInt(p.waza_ari || 0) * 2) + (parseInt(p.yuko || 0) * 1);
     return {
-      data: p.data ? format(new Date(p.data), 'dd/MM') : '',
+      data: formatarData(p.data, 'dd/MM'),
       feitos: pontosFeitos,
       sofridos: parseInt(p.pontos_sofridos) || 0
     };
@@ -115,11 +117,18 @@ export default function Dashboard() {
             <Link to={createPageUrl('Atletas')} className="flex-1 lg:flex-none">
               <button className="w-full border-[3px] border-black bg-white px-6 py-3 font-black uppercase text-xs shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all">Atletas</button>
             </Link>
-            <Link to={createPageUrl('Pontuacoes')} className="flex-1 lg:flex-none">
+            {pontuaAlgum && <Link to={createPageUrl('Pontuacoes')} className="flex-1 lg:flex-none">
               <button className="w-full border-[3px] border-black bg-[#D32F2F] text-white px-6 py-3 font-black uppercase text-xs shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all">Registrar Ação</button>
-            </Link>
+            </Link>}
           </div>
         </div>
+
+        {atletas.length === 0 && !dojos.length && (
+          <div className="bg-white border-[3px] border-black p-5 shadow-[5px_5px_0px_0px_rgba(211,47,47,1)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="font-bold text-sm">Comece por aqui: se você é mestre, cadastre seu dojo. Se é aluno, peça para entrar em um.</p>
+            <Link to={createPageUrl('Dojos')} className="shrink-0 border-[3px] border-black bg-black text-white px-6 py-3 font-black uppercase text-xs text-center">Ir para Dojos</Link>
+          </div>
+        )}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
@@ -187,7 +196,7 @@ export default function Dashboard() {
               {eventos.length > 0 ? eventos.slice(0, 5).map(ev => (
                 <div key={ev.id} className="border-l-4 border-[#D32F2F] pl-3 py-1 bg-slate-50 transition-transform hover:translate-x-1">
                   <div className="font-black uppercase text-[11px] leading-tight truncate">{ev.nome}</div>
-                  <div className="text-[9px] font-bold text-slate-500 uppercase">{ev.data ? format(new Date(ev.data), 'dd/MM/yyyy') : 'Sem data'}</div>
+                  <div className="text-[9px] font-bold text-slate-500 uppercase">{formatarData(ev.data) || 'Sem data'}</div>
                 </div>
               )) : (
                 <div className="text-center py-10 italic text-slate-400 font-bold uppercase text-[10px]">Nenhuma atividade recente</div>

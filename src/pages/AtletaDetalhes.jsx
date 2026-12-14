@@ -9,7 +9,7 @@ import ResultadosPieChart from '../components/dashboard/ResultadosPieChart';
 import StatsCard from '../components/dashboard/StatsCard';
 import RadarPerfilChart from '../components/dashboard/RadarPerfilChart'; // Importe o novo gráfico
 import { ArrowLeft, User, Swords, Target, Trophy, TrendingUp, BarChart2 } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatarData } from '@/lib/datas';
 
 const faixaColors = {
   branca: "bg-white text-black",
@@ -27,26 +27,38 @@ export default function AtletaDetalhes() {
   const urlParams = new URLSearchParams(location.search);
   const atletaId = urlParams.get('id');
 
-  const { data: atleta, isLoading: loadingAtleta } = useQuery({
+  const { data: atleta, error } = useQuery({
     queryKey: ['atleta', atletaId],
     queryFn: () => base44.atleta.findOne(atletaId),
     enabled: !!atletaId
   });
 
-  const { data: todosPontosKata = [] } = useQuery({
-    queryKey: ['pontosKata'],
-    queryFn: () => base44.pontuacaoKata.findMany()
+  // Só as notas deste atleta, da mais antiga para a mais nova (ordem dos gráficos)
+  const { data: pontosKata = [] } = useQuery({
+    queryKey: ['pontosKata', atletaId],
+    queryFn: () => base44.pontuacaoKata.findMany({ atleta_id: atletaId }),
+    select: (l) => [...l].reverse(),
+    enabled: !!atletaId
   });
 
-  const { data: todosPontosKumite = [] } = useQuery({
-    queryKey: ['pontosKumite'],
-    queryFn: () => base44.pontuacaoKumite.findMany()
+  const { data: pontosKumite = [] } = useQuery({
+    queryKey: ['pontosKumite', atletaId],
+    queryFn: () => base44.pontuacaoKumite.findMany({ atleta_id: atletaId }),
+    select: (l) => [...l].reverse(),
+    enabled: !!atletaId
   });
 
-  const pontosKata = todosPontosKata.filter(p => String(p.atleta_id) === String(atletaId));
-  const pontosKumite = todosPontosKumite.filter(p => String(p.atleta_id) === String(atletaId));
 
-  if (loadingAtleta || !atleta) {
+  if (error || !atletaId) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 p-4 text-center">
+        <p className="font-black uppercase">{error?.message || 'Nenhum atleta escolhido.'}</p>
+        <Link to={createPageUrl('/Atletas')} className="font-bold uppercase text-xs underline text-[#D32F2F]">Voltar para atletas</Link>
+      </div>
+    );
+  }
+
+  if (!atleta) {
     return (
       <div className="min-h-screen bg-[#F3F0E6] flex items-center justify-center">
         <div className="font-black uppercase italic animate-pulse">Carregando Perfil Técnico...</div>
@@ -90,13 +102,13 @@ export default function AtletaDetalhes() {
   const totalPontosKumite = pontosKumite.reduce((acc, p) => acc + (p.pontos_totais || 0), 0);
 
   const kataChartData = pontosKata.slice(-10).map(p => ({
-    data: format(new Date(p.data), 'dd/MM'),
+    data: formatarData(p.data, 'dd/MM'),
     nota_tecnica: p.nota_tecnica || 0,
     nota_atletica: p.nota_atletica || 0
   }));
 
   const kumiteChartData = pontosKumite.slice(-10).map(p => ({
-    data: format(new Date(p.data), 'dd/MM'),
+    data: formatarData(p.data, 'dd/MM'),
     ippon: p.ippon || 0,
     waza_ari: p.waza_ari || 0,
     yuko: p.yuko || 0
@@ -130,9 +142,9 @@ export default function AtletaDetalhes() {
               <h2 className="text-4xl font-black uppercase tracking-tight">{atleta.nome}</h2>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-4">
                 <span className={`text-xs font-black uppercase px-3 py-1 border-[3px] border-black ${faixaColors[atleta.faixa?.toLowerCase()] || 'bg-slate-500'}`}>
-                  FAIXA {atleta.faixa}
+                  {atleta.faixa ? `FAIXA ${atleta.faixa}` : 'SEM FAIXA'}
                 </span>
-                <span className="font-black uppercase text-xs text-slate-600 italic">GÊNERO: {atleta.sexo}</span>
+                {atleta.sexo && <span className="font-black uppercase text-xs text-slate-600 italic">GÊNERO: {atleta.sexo}</span>}
                 {atleta.peso && <span className="font-black uppercase text-xs text-slate-600">PESO: {atleta.peso} KG</span>}
               </div>
             </div>

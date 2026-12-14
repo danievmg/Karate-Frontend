@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import AtletaCard from '@/components/dashboard/AtletaCard';
 import AtletaForm from '@/components/forms/AtletaForm';
@@ -11,7 +12,11 @@ import { toast } from "sonner";
 const FAIXAS = ['branca', 'amarela', 'vermelha', 'laranja', 'verde', 'roxa', 'marrom', 'preta'];
 
 export default function Atletas() {
-  const [showForm, setShowForm] = useState(false);
+  const { admin, dojos: meusDojos, dojosGestao, podeGerir, ehMestre, gereAlgum } = useAuth();
+  // A tela Dojos abre aqui com ?novo=<id do dojo> para já cadastrar um aluno
+  const [params, setParams] = useSearchParams();
+  const dojoInicial = params.get('novo');
+  const [showForm, setShowForm] = useState(!!dojoInicial && gereAlgum);
   const [editingAtleta, setEditingAtleta] = useState(null);
   const [search, setSearch] = useState('');
   const [filtroFaixa, setFiltroFaixa] = useState('todas');
@@ -19,60 +24,36 @@ export default function Atletas() {
 
   const queryClient = useQueryClient();
 
-  // PEGANDO O TOKEN DE ACESSO DO NAVEGADOR
-  const token = localStorage.getItem('karate_token');
+  // O admin do sistema escolhe entre todos os dojos; o mestre, entre os dele
+  const { data: todosDojos = [] } = useQuery({ queryKey: ['dojos'], queryFn: () => base44.dojo.findMany(), enabled: admin });
+  const dojos = admin ? todosDojos : dojosGestao;
 
-  // BUSCA REAL: Conectado ao PostgreSQL
+  const fecharForm = () => {
+    setShowForm(false);
+    setEditingAtleta(null);
+    if (dojoInicial) setParams({}, { replace: true });
+  };
+
   const { data: atletas = [], isLoading } = useQuery({
     queryKey: ['atletas'],
     queryFn: () => base44.atleta.findMany()
   });
 
-  // SALVAR (CRIAR E EDITAR) VIA FETCH DIRETO
   const saveMutation = useMutation({
-    mutationFn: async (data) => {
-      const url = data.id 
-        ? `https://karate-backend.vercel.app/api/atletas/${data.id}` 
-        : `https://karate-backend.vercel.app/api/atletas`;
-      const method = data.id ? 'PUT' : 'POST';
-      
-      const response = await fetch(url, {
-        method: method,
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` // TOKEN INJETADO AQUI
-        },
-        body: JSON.stringify(data)
-      });
-      
-      // Essa linha faz o erro vir certinho na notificação!
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.detalhe || err.error || "Erro desconhecido");
-      }
-      return response.json();
-    },
-    onSuccess: () => {
+    mutationFn: base44.atleta.save,
+    onSuccess: (atleta) => {
       queryClient.invalidateQueries({ queryKey: ['atletas'] });
+      queryClient.invalidateQueries({ queryKey: ['dojos'] });
       toast.success(editingAtleta ? "Atleta atualizado com sucesso!" : "Atleta cadastrado com sucesso!");
-      setShowForm(false);
-      setEditingAtleta(null);
+      if (atleta.email_enviado === true) toast.info(`Convite enviado para ${atleta.email}.`);
+      if (atleta.email_enviado === false) toast.warning("A ficha foi salva, mas o e-mail de convite não saiu.");
+      fecharForm();
     },
     onError: (err) => toast.error(err.message)
   });
 
-  // APAGAR VIA FETCH DIRETO
   const deleteMutation = useMutation({
-    mutationFn: async (id) => {
-      const response = await fetch(`https://karate-backend.vercel.app/api/atletas/${id}`, { 
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}` // TOKEN INJETADO AQUI
-        }
-      });
-      if (!response.ok) throw new Error("Erro ao apagar atleta");
-      return response.json();
-    },
+    mutationFn: base44.atleta.remove,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['atletas'] });
       toast.success("Atleta excluído com sucesso!");
@@ -127,12 +108,12 @@ export default function Atletas() {
               </p>
             </div>
           </div>
-          <button 
+          {gereAlgum && <button 
             onClick={() => { setEditingAtleta(null); setShowForm(true); }} 
             className={`${neoButton} bg-[#D32F2F] text-white flex items-center gap-2`}
           >
             <Plus className="w-4 h-4" /> Novo Atleta
-          </button>
+          </button>}
         </div>
 
         {/* Filtros Neobrutalistas */}
@@ -179,23 +160,31 @@ export default function Atletas() {
               <AtletaCard 
                 key={atleta.id} 
                 atleta={atleta}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
+                onEdit={podeGerir(atleta.dojo_id) ? handleEdit : undefined}
+                onDelete={ehMestre(atleta.dojo_id) ? handleDelete : undefined}
               />
             ))}
           </div>
         ) : (
           <div className="text-center py-20 border-[3px] border-dashed border-black bg-white/50">
             <Filter className="w-16 h-16 mx-auto mb-4 opacity-20 text-black" />
-            <p className="font-black uppercase text-lg text-black">Nenhum atleta encontrado nos registros</p>
+            <p className="font-black uppercase text-lg text-black">Nenhum atleta encontrado</p>
+            {!atletas.length && !meusDojos.length && (
+              <Link to="/Dojos" className="inline-block mt-4 font-bold text-[#D32F2F] uppercase text-xs underline">
+                É mestre? Cadastre seu dojo. É aluno? Peça para entrar em um.
+              </Link>
+            )}
           </div>
         )}
 
         <AtletaForm
           open={showForm}
           atleta={editingAtleta}
+          dojos={dojos}
+          dojoInicial={dojoInicial}
+          salvando={saveMutation.isPending}
           onSave={handleSave}
-          onCancel={() => { setShowForm(false); setEditingAtleta(null); }}
+          onCancel={fecharForm}
         />
       </div>
     </div>

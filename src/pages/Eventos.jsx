@@ -5,7 +5,8 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import EventoForm from '@/components/forms/EventoForm';
 import { ArrowLeft, Calendar, Trophy, MapPin, Edit2, Plus, Trash2 } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatarData } from '@/lib/datas';
+import { useAuth } from '@/lib/AuthContext';
 import { ptBR } from 'date-fns/locale';
 import { toast } from "sonner";
 
@@ -14,51 +15,27 @@ export default function Eventos() {
   const [editingEvento, setEditingEvento] = useState(null);
 
   const queryClient = useQueryClient();
+  const { admin, dojosGestao, podeGerir, gereAlgum } = useAuth();
+  const { data: todosDojos = [] } = useQuery({ queryKey: ['dojos'], queryFn: () => base44.dojo.findMany(), enabled: admin });
 
-  // BUSCA REAL (O GET costuma funcionar bem no base44Client)
   const { data: eventos = [], isLoading } = useQuery({
     queryKey: ['eventos'],
     queryFn: () => base44.evento.findMany()
   });
 
-  // MUTAÇÃO: CRIAR / EDITAR COM FETCH DIRETO NA API
   const saveMutation = useMutation({
-    mutationFn: async (data) => {
-      const url = data.id 
-        ? `https://karate-backend.vercel.app/api/eventos/${data.id}` 
-        : 'https://karate-backend.vercel.app/api/eventos';
-      const method = data.id ? 'PUT' : 'POST';
-      
-      const response = await fetch(url, {
-        method: method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.detalhe || err.error || "Falha na requisição");
-      }
-      return response.json();
-    },
+    mutationFn: base44.evento.save,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['eventos'] });
       toast.success(editingEvento ? "Evento atualizado com sucesso!" : "Evento registrado com sucesso!");
       setShowForm(false);
       setEditingEvento(null);
     },
-    onError: (err) => toast.error("Erro ao salvar Evento: " + err.message)
+    onError: (err) => toast.error(err.message)
   });
 
-  // MUTAÇÃO: APAGAR COM FETCH DIRETO NA API
   const deleteMutation = useMutation({
-    mutationFn: async (id) => {
-      const response = await fetch(`https://karate-backend.vercel.app/api/eventos/${id}`, { 
-        method: 'DELETE' 
-      });
-      if (!response.ok) throw new Error("Erro ao apagar o evento");
-      return response.json();
-    },
+    mutationFn: base44.evento.remove,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['eventos'] });
       toast.success("Evento apagado com sucesso!");
@@ -76,7 +53,7 @@ export default function Eventos() {
   };
 
   const handleDelete = (id) => {
-    if (window.confirm("Atenção: Deseja realmente apagar este evento? Todos os dados vinculados podem ser afetados.")) {
+    if (window.confirm("Atenção: Deseja realmente apagar este evento? As notas dos alunos serão mantidas, sem o evento.")) {
       deleteMutation.mutate(id);
     }
   };
@@ -102,12 +79,12 @@ export default function Eventos() {
               <p className="font-bold text-slate-600 uppercase text-[10px] mt-1">Gestão de treinos e competições</p>
             </div>
           </div>
-          <button 
+          {gereAlgum && <button 
             onClick={() => { setEditingEvento(null); setShowForm(true); }} 
             className={`${neoButton} bg-[#D32F2F] text-white mt-2 md:mt-0`}
           >
             <Plus className="w-4 h-4" /> Novo Evento
-          </button>
+          </button>}
         </div>
 
         {/* Lista de Eventos */}
@@ -150,7 +127,7 @@ export default function Eventos() {
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2 md:mt-3 text-[10px] md:text-[11px] font-bold uppercase text-slate-600">
                         <span className="flex items-center gap-1.5 shrink-0">
                           <Calendar className="w-3.5 h-3.5" />
-                          {evento.data ? format(new Date(evento.data), "dd 'DE' MMMM 'DE' yyyy", { locale: ptBR }) : 'DATA INDEFINIDA'}
+                          {formatarData(evento.data, "dd 'DE' MMMM 'DE' yyyy", { locale: ptBR }) || 'DATA INDEFINIDA'}
                         </span>
                         {evento.local && (
                           <span className="flex items-center gap-1.5">
@@ -169,7 +146,7 @@ export default function Eventos() {
                   </div>
                   
                   {/* Botões de Ação */}
-                  <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto shrink-0 justify-end mt-2 md:mt-0 border-t-2 border-black md:border-0 pt-3 md:pt-0">
+                  {podeGerir(evento.dojo_id) && <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto shrink-0 justify-end mt-2 md:mt-0 border-t-2 border-black md:border-0 pt-3 md:pt-0">
                     <button 
                       onClick={() => handleEdit(evento)}
                       className="flex-1 md:flex-none p-2 md:p-3 border-2 border-black bg-white hover:bg-slate-200 transition-colors flex justify-center items-center"
@@ -184,7 +161,7 @@ export default function Eventos() {
                     >
                       <Trash2 className="w-4 h-4 md:w-5 md:h-5" />
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </div>
             ))}
@@ -193,13 +170,15 @@ export default function Eventos() {
           <div className="text-center py-16 md:py-20 border-[3px] border-dashed border-black bg-white/50 shadow-[5px_5px_0px_0px_rgba(0,0,0,0.1)] px-4">
             <Calendar className="w-12 h-12 md:w-16 md:h-16 mx-auto mb-4 opacity-20 text-black" />
             <p className="font-black uppercase text-base md:text-lg text-black">Nenhum evento registrado</p>
-            <button onClick={() => setShowForm(true)} className="mt-4 font-bold text-red-600 uppercase text-xs hover:underline p-2">
+            {gereAlgum && <button onClick={() => setShowForm(true)} className="mt-4 font-bold text-red-600 uppercase text-xs hover:underline p-2">
               Cadastrar primeiro evento agora
-            </button>
+            </button>}
           </div>
         )}
 
         <EventoForm
+          dojos={admin ? todosDojos : dojosGestao}
+          permitirGeral={admin}
           open={showForm}
           evento={editingEvento}
           onSave={handleSave}

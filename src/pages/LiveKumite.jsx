@@ -3,21 +3,23 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Play, Pause, RotateCcw, Save, Swords, Download, Flag } from 'lucide-react';
 import { toast } from 'sonner';
-import jsPDF from 'jspdf';
+import { hoje } from '@/lib/datas';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function LiveKumite() {
   const queryClient = useQueryClient();
 
   // === CONTROLE DE SESSÃO ===
-  const token = localStorage.getItem('karate_token');
-  const isLogged = !!token;
+  // Quem pode lançar notas salva a luta no sistema; os outros usam o placar avulso (nome digitado)
+  const { podePontuar, pontuaAlgum: isLogged } = useAuth();
 
   // === DADOS DO BANCO ===
-  const { data: atletas = [] } = useQuery({ 
+  const { data: todosAtletas = [] } = useQuery({ 
     queryKey: ['atletas'], 
     queryFn: () => base44.atleta.findMany(),
     enabled: isLogged
   });
+  const atletas = todosAtletas.filter(a => podePontuar(a.dojo_id));
   const { data: eventos = [] } = useQuery({ 
     queryKey: ['eventos'], 
     queryFn: () => base44.evento.findMany(),
@@ -84,21 +86,7 @@ export default function LiveKumite() {
 
   // === MUTAÇÃO PARA SALVAR NO BANCO ===
   const saveMutation = useMutation({
-    mutationFn: async (dadosLuta) => {
-      const response = await fetch('https://karate-backend.vercel.app/api/pontuacoes/kumite', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
-        },
-        body: JSON.stringify(dadosLuta)
-      });
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.detalhe || err.error || "Erro ao salvar luta");
-      }
-      return response.json();
-    },
+    mutationFn: base44.pontuacaoKumite.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pontosKumite'] });
       toast.success("LUTA REGISTRADA COM SUCESSO!");
@@ -124,7 +112,7 @@ export default function LiveKumite() {
       saveMutation.mutate({
         atleta_id: atletaId,
         evento_id: eventoId || null,
-        data: new Date().toISOString(),
+        data: hoje(),
         adversario_nome: adversarioNome,
         ippon,
         waza_ari: wazaAri,
@@ -137,7 +125,8 @@ export default function LiveKumite() {
     }
   };
 
-  const gerarPDF = () => {
+  const gerarPDF = async () => {
+    const { default: jsPDF } = await import('jspdf'); // pesado: só baixa quando usa
     const doc = new jsPDF();
     
     doc.setFont("helvetica", "bold");

@@ -1,6 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { X } from "lucide-react";
+import { hoje, paraInput } from "@/lib/datas";
+
+const Counter = ({ label, value, onChange, points }) => (
+  <div className="flex items-center justify-between p-3 border-[3px] border-black bg-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] mb-3">
+    <div>
+      <p className="font-black uppercase text-xs">{label}</p>
+      <p className="text-[9px] font-bold text-slate-500">+{points} PONTO{points > 1 ? 'S' : ''}</p>
+    </div>
+    <div className="flex items-center gap-4">
+      <button 
+        type="button" 
+        onClick={() => onChange(Math.max(0, value - 1))} 
+        className="w-10 h-10 border-[3px] border-black font-black bg-[#F3F0E6] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
+      >
+        -
+      </button>
+      <span className="font-black text-2xl w-6 text-center">{value}</span>
+      <button 
+        type="button" 
+        onClick={() => onChange(value + 1)} 
+        className="w-10 h-10 border-[3px] border-black font-black bg-[#F3F0E6] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
+      >
+        +
+      </button>
+    </div>
+  </div>
+);
 
 export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, initialData }) {
   const [formData, setFormData] = useState({
@@ -10,7 +37,7 @@ export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, i
     evento_id: '',
     evento_nome: '',
     tipo_evento: 'treino',
-    data: new Date().toISOString().split('T')[0],
+    data: hoje(),
     adversario_nome: '',
     ippon: 0,
     waza_ari: 0,
@@ -30,7 +57,7 @@ export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, i
         evento_id: initialData.evento_id || '',
         evento_nome: initialData.evento?.nome || '',
         tipo_evento: initialData.evento?.tipo || 'treino',
-        data: initialData.data ? new Date(initialData.data).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        data: paraInput(initialData.data) || hoje(),
         adversario_nome: initialData.adversario_nome || '',
         ippon: initialData.ippon || 0,
         waza_ari: initialData.waza_ari || 0,
@@ -47,7 +74,7 @@ export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, i
         evento_id: '',
         evento_nome: '',
         tipo_evento: 'treino',
-        data: new Date().toISOString().split('T')[0],
+        data: hoje(),
         adversario_nome: '',
         ippon: 0,
         waza_ari: 0,
@@ -72,7 +99,7 @@ export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, i
         evento_id: eventoId, 
         evento_nome: evento.nome,
         tipo_evento: evento.tipo,
-        data: evento.data ? new Date(evento.data).toISOString().split('T')[0] : formData.data
+        data: paraInput(evento.data) || formData.data
       });
     } else {
         setFormData({...formData, evento_id: '', evento_nome: ''});
@@ -93,32 +120,6 @@ export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, i
 
   const labelStyle = "block uppercase font-black text-[10px] mb-1 tracking-tight text-black";
   const inputStyle = "w-full border-[3px] border-black p-2 font-bold text-sm focus:outline-none bg-white shadow-inner rounded-none";
-
-  const Counter = ({ label, value, onChange, points }) => (
-    <div className="flex items-center justify-between p-3 border-[3px] border-black bg-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] mb-3">
-      <div>
-        <p className="font-black uppercase text-xs">{label}</p>
-        <p className="text-[9px] font-bold text-slate-500">+{points} PONTO{points > 1 ? 'S' : ''}</p>
-      </div>
-      <div className="flex items-center gap-4">
-        <button 
-          type="button" 
-          onClick={() => onChange(Math.max(0, value - 1))} 
-          className="w-10 h-10 border-[3px] border-black font-black bg-[#F3F0E6] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
-        >
-          -
-        </button>
-        <span className="font-black text-2xl w-6 text-center">{value}</span>
-        <button 
-          type="button" 
-          onClick={() => onChange(value + 1)} 
-          className="w-10 h-10 border-[3px] border-black font-black bg-[#F3F0E6] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all"
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
 
   return (
     <Dialog open={open} onOpenChange={() => onCancel()}>

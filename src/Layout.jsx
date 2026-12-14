@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { 
   LayoutDashboard, 
@@ -7,11 +7,15 @@ import {
   Target, 
   Calendar,
   Radio, // Ícone do Placar Ao Vivo
+  Home,
+  HeartHandshake,
+  UserCog,
   Menu,
   X,
   LogOut 
 } from 'lucide-react';
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/AuthContext";
 import LogoKarate from './LogoKarateFinal.svg';
 
 
@@ -21,19 +25,14 @@ const navItems = [
   { name: 'Pontuações', icon: Target, page: 'Pontuacoes' },
   { name: 'Placar Ao Vivo', icon: Radio, page: 'LiveKumite' },
   { name: 'Eventos', icon: Calendar, page: 'Eventos' },
-  { name: 'Usuários', icon: Users, page: 'Usuarios' },
+  { name: 'Dojos', icon: Home, page: 'Dojos' },
+  { name: 'Responsáveis', icon: HeartHandshake, page: 'Vinculos' },
+  { name: 'Usuários', icon: UserCog, page: 'Usuarios', soAdmin: true },
 ];
 
 export default function Layout({ children, currentPageName }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const navigate = useNavigate();
-
-  // Função para limpar o acesso e sair do sistema
-  const handleLogout = () => {
-    localStorage.removeItem('karate_token');
-    localStorage.removeItem('karate_user');
-    navigate('/login');
-  };
+  const { user, admin, logout } = useAuth();
 
   return (
     <div className="min-h-screen bg-[#F3F0E6] font-sans">
@@ -88,7 +87,7 @@ export default function Layout({ children, currentPageName }) {
 
         {/* Links de Navegação */}
         <nav className="p-4 space-y-3 flex-1 overflow-y-auto">
-          {navItems.map(item => {
+          {navItems.filter(item => !item.soAdmin || admin).map(item => {
             const isActive = currentPageName === item.page;
             return (
               <Link
@@ -111,8 +110,10 @@ export default function Layout({ children, currentPageName }) {
 
         {/* Botão de Logout Fixo na Base */}
         <div className="p-4 border-t-[3px] border-black bg-[#F3F0E6]">
+          <p className="font-black uppercase text-xs truncate">{user?.nome}</p>
+          <p className="text-[10px] font-bold text-slate-600 truncate mb-3">{user?.email}</p>
           <button 
-            onClick={handleLogout}
+            onClick={logout}
             className="flex items-center justify-center gap-3 w-full bg-black text-white px-4 py-3 font-black uppercase text-xs tracking-widest border-[3px] border-black shadow-[4px_4px_0px_0px_rgba(211,47,47,1)] hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_0px_rgba(211,47,47,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
           >
             <LogOut className="w-5 h-5" />

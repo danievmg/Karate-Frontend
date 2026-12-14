@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { User, Edit2, Trash2 } from 'lucide-react';
 
 export default function AtletaCard({ atleta, onEdit, onDelete }) {
@@ -24,14 +25,15 @@ export default function AtletaCard({ atleta, onEdit, onDelete }) {
 
       <div className="flex-1 w-full min-w-0 text-center sm:text-left">
         {/* Nome em destaque */}
-        <div className="font-black uppercase text-base tracking-tight truncate text-black">
+        <Link to={`/AtletaDetalhes?id=${atleta.id}`} title="Abrir ficha técnica" className="block font-black uppercase text-base tracking-tight truncate text-black hover:text-[#D32F2F] hover:underline">
           {atleta.nome}
-        </div>
+        </Link>
+        {atleta.dojo && <div className="text-[10px] font-bold text-slate-500 truncate">{atleta.dojo.nome}</div>}
         
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mt-2">
           {/* Badge da Faixa */}
           <span className={`text-[10px] font-black uppercase px-2 py-0.5 border-2 border-black leading-none ${faixaColors[atleta.faixa?.toLowerCase()] || 'bg-slate-200'}`}>
-            {atleta.faixa}
+            {atleta.faixa || 'Sem faixa'}
           </span>
           
           {/* Info secundária técnica */}
@@ -42,22 +44,22 @@ export default function AtletaCard({ atleta, onEdit, onDelete }) {
       </div>
 
       {/* Botões de Ação (Editar / Apagar) */}
-      <div className="flex flex-row sm:flex-col gap-2 w-full sm:w-auto shrink-0 justify-end mt-3 sm:mt-0 border-t-2 border-black sm:border-0 pt-3 sm:pt-0">
-        <button 
-          onClick={() => onEdit && onEdit(atleta)}
+      {(onEdit || onDelete) && <div className="flex flex-row sm:flex-col gap-2 w-full sm:w-auto shrink-0 justify-end mt-3 sm:mt-0 border-t-2 border-black sm:border-0 pt-3 sm:pt-0">
+        {onEdit && <button 
+          onClick={() => onEdit(atleta)}
           className="flex-1 sm:flex-none p-2 border-2 border-black bg-white hover:bg-slate-200 transition-colors flex justify-center items-center"
           title="Editar Atleta"
         >
           <Edit2 className="w-4 h-4 text-black" />
-        </button>
-        <button 
-          onClick={() => onDelete && onDelete(atleta.id)}
+        </button>}
+        {onDelete && <button 
+          onClick={() => onDelete(atleta.id)}
           className="flex-1 sm:flex-none p-2 border-2 border-black bg-red-100 hover:bg-red-600 hover:text-white transition-colors flex justify-center items-center text-red-600"
           title="Apagar Atleta"
         >
           <Trash2 className="w-4 h-4" />
-        </button>
-      </div>
+        </button>}
+      </div>}
       
     </div>
   );

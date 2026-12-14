@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { X } from "lucide-react";
+import { hoje, paraInput } from "@/lib/datas";
 
 export default function KataForm({ atletas, eventos, onSave, onCancel, open, initialData }) {
   const [formData, setFormData] = useState({
@@ -10,7 +11,7 @@ export default function KataForm({ atletas, eventos, onSave, onCancel, open, ini
     evento_id: '',
     evento_nome: '',
     tipo_evento: 'treino',
-    data: new Date().toISOString().split('T')[0],
+    data: hoje(),
     nome_kata: '',
     nota_tecnica: '',
     nota_atletica: '',
@@ -29,7 +30,7 @@ export default function KataForm({ atletas, eventos, onSave, onCancel, open, ini
         evento_nome: initialData.evento?.nome || '',
         tipo_evento: initialData.evento?.tipo || 'treino',
         // Formata a data para o input date (YYYY-MM-DD)
-        data: initialData.data ? new Date(initialData.data).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        data: paraInput(initialData.data) || hoje(),
         nome_kata: initialData.nome_kata || '',
         nota_tecnica: initialData.nota_tecnica || '',
         nota_atletica: initialData.nota_atletica || '',
@@ -44,7 +45,7 @@ export default function KataForm({ atletas, eventos, onSave, onCancel, open, ini
         evento_id: '',
         evento_nome: '',
         tipo_evento: 'treino',
-        data: new Date().toISOString().split('T')[0],
+        data: hoje(),
         nome_kata: '',
         nota_tecnica: '',
         nota_atletica: '',
@@ -67,7 +68,7 @@ export default function KataForm({ atletas, eventos, onSave, onCancel, open, ini
         evento_id: eventoId, 
         evento_nome: evento.nome,
         tipo_evento: evento.tipo,
-        data: evento.data ? new Date(evento.data).toISOString().split('T')[0] : formData.data
+        data: paraInput(evento.data) || formData.data
       });
     } else {
         setFormData({...formData, evento_id: '', evento_nome: ''});

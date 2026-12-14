@@ -7,7 +7,8 @@ import KataForm from '@/components/forms/KataForm';
 import KumiteForm from '@/components/forms/KumiteForm';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Target, Swords, Calendar, Edit, Trash2, CheckCircle, XCircle, MinusCircle, MessageSquare } from 'lucide-react';
-import { format } from 'date-fns';
+import { formatarData } from '@/lib/datas';
+import { useAuth } from '@/lib/AuthContext';
 import { toast } from "sonner";
 
 export default function Pontuacoes() {
@@ -18,104 +19,55 @@ export default function Pontuacoes() {
   const [filtroAtleta, setFiltroAtleta] = useState('todos');
 
   const queryClient = useQueryClient();
+  const { podePontuar, podeGerir, pontuaAlgum } = useAuth();
 
-  // BUSCAS (Mantemos o base44Client aqui porque o GET está funcionando bem)
   const { data: atletas = [] } = useQuery({ queryKey: ['atletas'], queryFn: () => base44.atleta.findMany() });
   const { data: eventos = [] } = useQuery({ queryKey: ['eventos'], queryFn: () => base44.evento.findMany() });
   const { data: pontosKata = [] } = useQuery({ queryKey: ['pontosKata'], queryFn: () => base44.pontuacaoKata.findMany() });
   const { data: pontosKumite = [] } = useQuery({ queryKey: ['pontosKumite'], queryFn: () => base44.pontuacaoKumite.findMany() });
 
-  // ==========================================
-  // --- MUTAÇÕES (SALVAR / EDITAR) VIA FETCH DIRETO ---
-  // ==========================================
-  
   const saveKataMutation = useMutation({
-    mutationFn: async (data) => {
-      const url = data.id 
-        ? `https://karate-backend.vercel.app/api/pontuacoes/kata/${data.id}` 
-        : 'https://karate-backend.vercel.app/api/pontuacoes/kata';
-      const method = data.id ? 'PUT' : 'POST';
-      
-      const response = await fetch(url, {
-        method: method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.detalhe || err.error || "Falha na requisição");
-      }
-      return response.json();
-    },
+    mutationFn: base44.pontuacaoKata.save,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pontosKata'] });
       toast.success(editingKata ? "Avaliação atualizada!" : "Nova avaliação salva!");
       setShowKataForm(false);
       setEditingKata(null);
     },
-    onError: (err) => toast.error("Erro ao salvar Kata: " + err.message)
+    onError: (err) => toast.error(err.message)
   });
 
   const saveKumiteMutation = useMutation({
-    mutationFn: async (data) => {
-      const url = data.id 
-        ? `https://karate-backend.vercel.app/api/pontuacoes/kumite/${data.id}` 
-        : 'https://karate-backend.vercel.app/api/pontuacoes/kumite';
-      const method = data.id ? 'PUT' : 'POST';
-      
-      const response = await fetch(url, {
-        method: method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.detalhe || err.error || "Falha na requisição");
-      }
-      return response.json();
-    },
+    mutationFn: base44.pontuacaoKumite.save,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pontosKumite'] });
       toast.success(editingKumite ? "Combate atualizado!" : "Combate registrado!");
       setShowKumiteForm(false);
       setEditingKumite(null);
     },
-    onError: (err) => toast.error("Erro ao salvar Kumite: " + err.message)
+    onError: (err) => toast.error(err.message)
   });
 
-  // ==========================================
-  // --- MUTAÇÕES DE EXCLUSÃO VIA FETCH DIRETO ---
-  // ==========================================
-  
   const deleteKataMutation = useMutation({
-    mutationFn: async (id) => {
-      const response = await fetch(`https://karate-backend.vercel.app/api/pontuacoes/kata/${id}`, { 
-        method: 'DELETE' 
-      });
-      if (!response.ok) throw new Error("Erro ao apagar");
-      return response.json();
-    },
+    mutationFn: base44.pontuacaoKata.remove,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pontosKata'] });
       toast.success("Avaliação excluída!");
-    }
+    },
+    onError: (err) => toast.error(err.message)
   });
 
   const deleteKumiteMutation = useMutation({
-    mutationFn: async (id) => {
-      const response = await fetch(`https://karate-backend.vercel.app/api/pontuacoes/kumite/${id}`, { 
-        method: 'DELETE' 
-      });
-      if (!response.ok) throw new Error("Erro ao apagar");
-      return response.json();
-    },
+    mutationFn: base44.pontuacaoKumite.remove,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pontosKumite'] });
       toast.success("Combate removido!");
-    }
+    },
+    onError: (err) => toast.error(err.message)
   });
+
+  // Só aparecem no formulário os atletas para quem o usuário pode lançar nota
+  const atletasPontuaveis = atletas.filter(a => podePontuar(a.dojo_id));
 
   // FILTROS
   const filteredKata = pontosKata.filter(p => filtroAtleta === 'todos' || String(p.atleta_id) === String(filtroAtleta));
@@ -153,14 +105,14 @@ export default function Pontuacoes() {
               <p className="font-bold text-slate-600 uppercase text-[10px] mt-1">Gestão Técnica Karatê IFTM</p>
             </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto mt-2 md:mt-0">
+          {pontuaAlgum && <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto mt-2 md:mt-0">
             <button onClick={() => { setEditingKata(null); setShowKataForm(true); }} className={`${neoButton} bg-white`}>
               + Add Kata
             </button>
             <button onClick={() => { setEditingKumite(null); setShowKumiteForm(true); }} className={`${neoButton} bg-[#D32F2F] text-white`}>
               + Add Kumite
             </button>
-          </div>
+          </div>}
         </div>
 
         {/* Filtro */}
@@ -197,7 +149,7 @@ export default function Pontuacoes() {
                     <div>
                       <div className="font-black uppercase text-sm">{p.atleta?.nome || p.atleta_nome || 'Atleta'}</div>
                       <div className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-2 mt-1">
-                        <Calendar className="w-3 h-3" /> {format(new Date(p.data), "dd/MM/yyyy")} 
+                        <Calendar className="w-3 h-3" /> {formatarData(p.data)} 
                         <span>|</span> {p.nome_kata || 'KATA GERAL'}
                       </div>
                       <div className="mt-2">{renderResultado(p.resultado)}</div>
@@ -225,8 +177,8 @@ export default function Pontuacoes() {
                     {p.observacoes && <span className="flex gap-2"><MessageSquare className="w-4 h-4"/> {p.observacoes}</span>}
                   </div>
                   <div className="flex gap-2 w-full sm:w-auto">
-                    <button onClick={() => { setEditingKata(p); setShowKataForm(true); }} className="flex-1 p-2 border-2 border-black bg-white hover:bg-slate-200"><Edit className="w-4 h-4" /></button>
-                    <button onClick={() => handleDeleteKata(p.id)} className="flex-1 p-2 border-2 border-black bg-red-100 hover:bg-red-500 hover:text-white text-red-600"><Trash2 className="w-4 h-4" /></button>
+                    {podePontuar(p.atleta?.dojo_id) && <button onClick={() => { setEditingKata(p); setShowKataForm(true); }} className="flex-1 p-2 border-2 border-black bg-white hover:bg-slate-200"><Edit className="w-4 h-4" /></button>}
+                    {podeGerir(p.atleta?.dojo_id) && <button onClick={() => handleDeleteKata(p.id)} className="flex-1 p-2 border-2 border-black bg-red-100 hover:bg-red-500 hover:text-white text-red-600"><Trash2 className="w-4 h-4" /></button>}
                   </div>
                 </div>
               </div>
@@ -246,7 +198,7 @@ export default function Pontuacoes() {
                         {p.atleta?.nome || p.atleta_nome} <span className="text-slate-400">VS</span> {p.adversario_nome?.toUpperCase() || 'ADVERSÁRIO'}
                       </div>
                       <div className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-2 mt-1">
-                        <Calendar className="w-3 h-3" /> {format(new Date(p.data), "dd/MM/yyyy")}
+                        <Calendar className="w-3 h-3" /> {formatarData(p.data)}
                       </div>
                       <div className="mt-2">{renderResultado(p.resultado)}</div>
                     </div>
@@ -275,8 +227,8 @@ export default function Pontuacoes() {
                     {p.observacoes && <span className="flex gap-2"><MessageSquare className="w-4 h-4"/> {p.observacoes}</span>}
                   </div>
                   <div className="flex gap-2 w-full sm:w-auto">
-                    <button onClick={() => { setEditingKumite(p); setShowKumiteForm(true); }} className="flex-1 p-2 border-2 border-black bg-white hover:bg-slate-200"><Edit className="w-4 h-4" /></button>
-                    <button onClick={() => handleDeleteKumite(p.id)} className="flex-1 p-2 border-2 border-black bg-red-100 hover:bg-red-500 hover:text-white text-red-600"><Trash2 className="w-4 h-4" /></button>
+                    {podePontuar(p.atleta?.dojo_id) && <button onClick={() => { setEditingKumite(p); setShowKumiteForm(true); }} className="flex-1 p-2 border-2 border-black bg-white hover:bg-slate-200"><Edit className="w-4 h-4" /></button>}
+                    {podeGerir(p.atleta?.dojo_id) && <button onClick={() => handleDeleteKumite(p.id)} className="flex-1 p-2 border-2 border-black bg-red-100 hover:bg-red-500 hover:text-white text-red-600"><Trash2 className="w-4 h-4" /></button>}
                   </div>
                 </div>
               </div>
@@ -286,7 +238,7 @@ export default function Pontuacoes() {
 
         {/* MODAIS DE FORMULÁRIO */}
         <KataForm 
-          atletas={atletas} 
+          atletas={atletasPontuaveis} 
           eventos={eventos} 
           open={showKataForm} 
           initialData={editingKata} 
@@ -294,7 +246,7 @@ export default function Pontuacoes() {
           onCancel={() => { setShowKataForm(false); setEditingKata(null); }} 
         />
         <KumiteForm 
-          atletas={atletas} 
+          atletas={atletasPontuaveis} 
           eventos={eventos} 
           open={showKumiteForm} 
           initialData={editingKumite} 
