@@ -57,6 +57,11 @@ export const base44 = {
   pontuacaoKata: recurso('/pontuacoes/kata'),
   pontuacaoKumite: recurso('/pontuacoes/kumite'),
   vinculo: recurso('/vinculos'),
+  meta: recurso('/metas'),
+  presenca: {
+    findMany: (params) => dados(api.get('/presencas', { params })),
+    salvar: (d) => dados(api.put('/presencas', d)),
+  },
   usuario: {
     ...recurso('/usuarios'),
     mudarRole: (id, role) => dados(api.put(`/usuarios/${id}/role`, { role })),

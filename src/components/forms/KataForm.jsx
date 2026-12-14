@@ -28,7 +28,7 @@ export default function KataForm({ atletas, eventos, onSave, onCancel, open, ini
         atleta_nome: initialData.atleta?.nome || '',
         evento_id: initialData.evento_id || '',
         evento_nome: initialData.evento?.nome || '',
-        tipo_evento: initialData.evento?.tipo || 'treino',
+        tipo_evento: initialData.tipo || 'treino',
         // Formata a data para o input date (YYYY-MM-DD)
         data: paraInput(initialData.data) || hoje(),
         nome_kata: initialData.nome_kata || '',
@@ -67,7 +67,7 @@ export default function KataForm({ atletas, eventos, onSave, onCancel, open, ini
         ...formData, 
         evento_id: eventoId, 
         evento_nome: evento.nome,
-        tipo_evento: evento.tipo,
+        tipo_evento: evento.tipo || 'treino',
         data: paraInput(evento.data) || formData.data
       });
     } else {
@@ -147,7 +147,7 @@ export default function KataForm({ atletas, eventos, onSave, onCancel, open, ini
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelStyle}>Tipo</label>
-              <select className={inputStyle} value={formData.tipo_evento} onChange={(v) => setFormData({...formData, tipo_evento: v.target.value})}>
+              <select className={inputStyle} disabled={!!formData.evento_id} title={formData.evento_id ? 'Definido pelo evento' : undefined} value={formData.tipo_evento} onChange={(v) => setFormData({...formData, tipo_evento: v.target.value})}>
                 <option value="treino">TREINO</option>
                 <option value="competicao">COMPETIÇÃO</option>
               </select>

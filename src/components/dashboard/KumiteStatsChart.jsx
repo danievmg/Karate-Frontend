@@ -9,18 +9,20 @@ export default function KumiteStatsChart({ data, title }) {
       </div>
       <div className="p-4 bg-[#F3F0E6]">
         <div className="h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="2 2" stroke="#000" vertical={false} />
+          {!data.length ? (
+            <p className="h-full flex items-center justify-center text-slate-600 font-bold uppercase text-xs">Sem lutas neste filtro</p>
+          ) : <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 10, right: 24, left: -20, bottom: 0 }}>
+              <CartesianGrid stroke="#d6d1c0" vertical={false} />
               <XAxis dataKey="data" tick={{ fontSize: 10, fontWeight: 'bold' }} axisLine={{ stroke: '#000', strokeWidth: 2 }} />
-              <YAxis tick={{ fontSize: 10, fontWeight: 'bold' }} axisLine={{ stroke: '#000', strokeWidth: 2 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 10, fontWeight: 'bold' }} axisLine={{ stroke: '#000', strokeWidth: 2 }} />
               <Tooltip contentStyle={{ border: '2px solid black', borderRadius: '0' }} />
-              <Legend wrapperStyle={{ paddingTop: '10px', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }} />
-              <Bar dataKey="ippon" name="IPPON" fill="#D32F2F" stroke="#000" strokeWidth={2} />
-              <Bar dataKey="waza_ari" name="WAZA-ARI" fill="#3b82f6" stroke="#000" strokeWidth={2} />
-              <Bar dataKey="yuko" name="YUKO" fill="#f59e0b" stroke="#000" strokeWidth={2} />
+              <Legend formatter={(v) => <span style={{ color: '#000' }}>{v}</span>} wrapperStyle={{ paddingTop: '10px', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }} />
+              <Bar dataKey="ippon" name="IPPON" fill="#D32F2F" maxBarSize={24} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="waza_ari" name="WAZA-ARI" fill="#3b82f6" maxBarSize={24} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="yuko" name="YUKO" fill="#f59e0b" maxBarSize={24} radius={[4, 4, 0, 0]} />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer>}
         </div>
       </div>
     </div>

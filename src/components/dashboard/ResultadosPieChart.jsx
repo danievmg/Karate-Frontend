@@ -26,7 +26,7 @@ export default function ResultadosPieChart({ vitorias, derrotas, empates, title 
                   {data.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
                 </Pie>
                 <Tooltip contentStyle={{ border: '3px solid black', borderRadius: '0', fontWeight: 'bold' }} />
-                <Legend wrapperStyle={{ fontWeight: 'bold', fontSize: '12px' }} />
+                <Legend formatter={(v) => <span style={{ color: '#000' }}>{v}</span>} wrapperStyle={{ fontWeight: 'bold', fontSize: '12px' }} />
               </PieChart>
             </ResponsiveContainer>
           </div>

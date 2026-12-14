@@ -8,6 +8,8 @@ export const PAGES = {
   Atletas: { Page: lazy(() => import('./pages/Atletas')) },
   AtletaDetalhes: { Page: lazy(() => import('./pages/AtletaDetalhes')) },
   Pontuacoes: { Page: lazy(() => import('./pages/Pontuacoes')) },
+  Comparar: { Page: lazy(() => import('./pages/Comparar')) },
+  Presenca: { Page: lazy(() => import('./pages/Presenca')), acesso: (auth) => auth.pontuaAlgum },
   LiveKumite: { Page: lazy(() => import('./pages/LiveKumite')) },
   Eventos: { Page: lazy(() => import('./pages/Eventos')) },
   Dojos: { Page: lazy(() => import('./pages/Dojos')) },

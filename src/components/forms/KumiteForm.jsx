@@ -56,7 +56,7 @@ export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, i
         atleta_nome: initialData.atleta?.nome || '',
         evento_id: initialData.evento_id || '',
         evento_nome: initialData.evento?.nome || '',
-        tipo_evento: initialData.evento?.tipo || 'treino',
+        tipo_evento: initialData.tipo || 'treino',
         data: paraInput(initialData.data) || hoje(),
         adversario_nome: initialData.adversario_nome || '',
         ippon: initialData.ippon || 0,
@@ -98,7 +98,7 @@ export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, i
         ...formData, 
         evento_id: eventoId, 
         evento_nome: evento.nome,
-        tipo_evento: evento.tipo,
+        tipo_evento: evento.tipo || 'treino',
         data: paraInput(evento.data) || formData.data
       });
     } else {
@@ -157,7 +157,7 @@ export default function KumiteForm({ atletas, eventos, onSave, onCancel, open, i
           <div className="grid grid-cols-2 gap-4 border-b-2 border-black pb-4">
             <div>
               <label className={labelStyle}>Tipo</label>
-              <select className={inputStyle} value={formData.tipo_evento} onChange={(e) => setFormData({...formData, tipo_evento: e.target.value})}>
+              <select className={inputStyle} disabled={!!formData.evento_id} title={formData.evento_id ? 'Definido pelo evento' : undefined} value={formData.tipo_evento} onChange={(e) => setFormData({...formData, tipo_evento: e.target.value})}>
                 <option value="treino">TREINO</option>
                 <option value="competicao">COMPETIÇÃO</option>
               </select>

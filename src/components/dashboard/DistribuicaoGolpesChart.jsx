@@ -9,7 +9,7 @@ export default function DistribuicaoGolpesChart({ ippon, wazaAri, yuko, title })
   ];
 
   // Cores fortes para combinar com o layout
-  const COLORS = ['#D32F2F', '#2563EB', '#F59E0B']; 
+  const COLORS = ['#D32F2F', '#3b82f6', '#f59e0b']; 
 
   const total = ippon + wazaAri + yuko;
 
@@ -31,7 +31,7 @@ export default function DistribuicaoGolpesChart({ ippon, wazaAri, yuko, title })
                 paddingAngle={5}
                 dataKey="value"
                 stroke="#000"
-                strokeWidth={3}
+                strokeWidth={2}
               >
                 {data.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -41,7 +41,7 @@ export default function DistribuicaoGolpesChart({ ippon, wazaAri, yuko, title })
                 contentStyle={{ border: '3px solid black', borderRadius: 0, boxShadow: '4px 4px 0px 0px rgba(0,0,0,1)' }}
                 itemStyle={{ fontWeight: 'bold' }}
               />
-              <Legend wrapperStyle={{ fontWeight: 'black', fontSize: '10px', textTransform: 'uppercase' }} />
+              <Legend formatter={(v, e) => <span style={{ color: '#000' }}>{v}: {e.payload.value}</span>} wrapperStyle={{ fontWeight: 'black', fontSize: '10px', textTransform: 'uppercase' }} />
             </PieChart>
           </ResponsiveContainer>
         ) : (

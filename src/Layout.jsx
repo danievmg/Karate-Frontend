@@ -8,6 +8,8 @@ import {
   Calendar,
   Radio, // Ícone do Placar Ao Vivo
   Home,
+  ClipboardCheck,
+  GitCompareArrows,
   HeartHandshake,
   UserCog,
   Menu,
@@ -22,6 +24,8 @@ import LogoKarate from './LogoKarateFinal.svg';
 const navItems = [
   { name: 'Dashboard', icon: LayoutDashboard, page: 'Dashboard' },
   { name: 'Atletas', icon: Users, page: 'Atletas' },
+  { name: 'Comparar', icon: GitCompareArrows, page: 'Comparar' },
+  { name: 'Chamada', icon: ClipboardCheck, page: 'Presenca', soEquipe: true },
   { name: 'Pontuações', icon: Target, page: 'Pontuacoes' },
   { name: 'Placar Ao Vivo', icon: Radio, page: 'LiveKumite' },
   { name: 'Eventos', icon: Calendar, page: 'Eventos' },
@@ -32,7 +36,7 @@ const navItems = [
 
 export default function Layout({ children, currentPageName }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const { user, admin, logout } = useAuth();
+  const { user, admin, pontuaAlgum, logout } = useAuth();
 
   return (
     <div className="min-h-screen bg-[#F3F0E6] font-sans">
@@ -73,21 +77,21 @@ export default function Layout({ children, currentPageName }) {
         mobileOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         
-        <div className="p-8 border-b-[3px] border-black bg-[#F3F0E6]">
+        <div className="px-8 py-3 border-b-[3px] border-black bg-[#F3F0E6]">
           <div className="flex items-center justify-center">
             <h1 className="flex items-center">
               <img 
                 src={LogoKarate} 
                 alt="Logo Karatê Pro" 
-                className="h-25 w-auto object-contain"
+                className="h-24 w-auto object-contain"
               />
             </h1>
           </div>
         </div>
 
         {/* Links de Navegação */}
-        <nav className="p-4 space-y-3 flex-1 overflow-y-auto">
-          {navItems.filter(item => !item.soAdmin || admin).map(item => {
+        <nav className="p-4 space-y-1 flex-1 overflow-y-auto">
+          {navItems.filter(item => (!item.soAdmin || admin) && (!item.soEquipe || pontuaAlgum)).map(item => {
             const isActive = currentPageName === item.page;
             return (
               <Link

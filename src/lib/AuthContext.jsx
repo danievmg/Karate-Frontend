@@ -62,7 +62,7 @@ export const AuthProvider = ({ children }) => {
     const dojosGestao = com('ADMIN', 'INSTRUTOR');
     const dojosMesa = com('ADMIN', 'INSTRUTOR', 'MESARIO');
     return {
-      user, admin, dojos, dojosGestao,
+      user, admin, dojos, dojosGestao, dojosMesa,
       ehMestre: pode(com('ADMIN')),
       podeGerir: pode(dojosGestao),
       podePontuar: pode(dojosMesa),
